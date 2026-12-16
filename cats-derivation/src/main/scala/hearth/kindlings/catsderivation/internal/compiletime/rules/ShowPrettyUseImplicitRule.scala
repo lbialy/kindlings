@@ -22,19 +22,21 @@ trait ShowPrettyUseImplicitRuleImpl {
           ShowPrettyTypes.ShowPretty[A].summonExprIgnoring().toEither match {
             case Right(instanceExpr) =>
               Log.info(s"Found implicit ShowPretty[${Type[A].prettyPrint}]") >>
-                sctx.cache.buildCachedWith(
+                buildCachedLazyVal[cats.Show[A]](
+                  sctx.cache,
                   "cached-show-pretty-instance",
-                  ValDefBuilder.ofLazy[cats.Show[A]](s"showPretty_${Type[A].shortName}")
-                )(_ => instanceExpr.upcast[cats.Show[A]]) >>
+                  s"showPretty_${Type[A].shortName}"
+                )(instanceExpr.upcast[cats.Show[A]]) >>
                 ShowPrettyUseCachedRule[A]
             case Left(_) =>
               ShowTypes.Show[A].summonExprIgnoring().toEither match {
                 case Right(instanceExpr) =>
                   Log.info(s"Found implicit Show[${Type[A].prettyPrint}] (fallback)") >>
-                    sctx.cache.buildCachedWith(
+                    buildCachedLazyVal[cats.Show[A]](
+                      sctx.cache,
                       "cached-show-pretty-instance",
-                      ValDefBuilder.ofLazy[cats.Show[A]](s"showPretty_${Type[A].shortName}")
-                    )(_ => instanceExpr) >>
+                      s"showPretty_${Type[A].shortName}"
+                    )(instanceExpr) >>
                     ShowPrettyUseCachedRule[A]
                 case Left(reason) =>
                   if (isStrictDerivationMode)

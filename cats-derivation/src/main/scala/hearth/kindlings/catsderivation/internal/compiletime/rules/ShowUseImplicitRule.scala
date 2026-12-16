@@ -19,10 +19,9 @@ trait ShowUseImplicitRuleImpl {
           ShowTypes.Show[A].summonExprIgnoring().toEither match {
             case Right(instanceExpr) =>
               Log.info(s"Found implicit Show[${Type[A].prettyPrint}]: ${instanceExpr.prettyPrint}") >>
-                sctx.cache.buildCachedWith(
-                  "cached-show-instance",
-                  ValDefBuilder.ofLazy[cats.Show[A]](s"show_${Type[A].shortName}")
-                )(_ => instanceExpr) >>
+                buildCachedLazyVal[cats.Show[A]](sctx.cache, "cached-show-instance", s"show_${Type[A].shortName}")(
+                  instanceExpr
+                ) >>
                 ShowUseCachedRule[A]
             case Left(reason) =>
               if (isStrictDerivationMode)

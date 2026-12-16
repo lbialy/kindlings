@@ -18,10 +18,9 @@ trait HashUseImplicitRuleImpl {
       else
         HashTypes.Hash[A].summonExprIgnoring().toEither match {
           case Right(instanceExpr) =>
-            hctx.cache.buildCachedWith(
-              "cached-hash-instance",
-              ValDefBuilder.ofLazy[cats.kernel.Hash[A]](s"hash_${Type[A].shortName}")
-            )(_ => instanceExpr) >>
+            buildCachedLazyVal[cats.kernel.Hash[A]](hctx.cache, "cached-hash-instance", s"hash_${Type[A].shortName}")(
+              instanceExpr
+            ) >>
               HashUseCachedRule[A]
           case Left(reason) =>
             if (isStrictDerivationMode)

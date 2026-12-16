@@ -14,6 +14,7 @@ import hearth.kindlings.derivation.compiletime.StableChildrenOrder
 
 trait SchemaMacrosImpl
     extends hearth.kindlings.derivation.compiletime.DerivationTimeout
+    with hearth.kindlings.derivation.compiletime.OverflowingLazyVals
     with TapirSchemaDerivationPolicy
     with rules.SchemaUseCachedWhenAvailableRuleImpl
     with rules.SchemaUseSelfRefWhenRecursiveRuleImpl
@@ -356,7 +357,7 @@ trait SchemaMacrosImpl
     cache.get0Ary[Schema[A]](key).flatMap {
       case Some(ref) => MIO.pure(ref) // already cached
       case None      =>
-        cache.buildCachedWith(key, ValDefBuilder.ofLazy[Schema[A]](name))(_ => instance) >>
+        buildCachedLazyVal[Schema[A]](cache, key, name)(instance) >>
           cache.get0Ary[Schema[A]](key).flatMap {
             case Some(ref) => MIO.pure(ref)
             case None      => MIO.pure(instance) // fallback, should not happen

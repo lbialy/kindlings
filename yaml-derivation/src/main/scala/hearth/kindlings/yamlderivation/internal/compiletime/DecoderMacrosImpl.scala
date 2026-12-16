@@ -298,10 +298,7 @@ trait DecoderMacrosImpl
           ValDefBuilder.ofDef0[YamlDecoder[B]](s"fieldDecoder_${Type[B].shortName}")
         )(_ => decoder)
       else
-        cache.buildCachedWith(
-          "cached-field-decoder",
-          ValDefBuilder.ofLazy[YamlDecoder[B]](s"fieldDecoder_${Type[B].shortName}")
-        )(_ => decoder)
+        buildCachedLazyVal[YamlDecoder[B]](cache, "cached-field-decoder", s"fieldDecoder_${Type[B].shortName}")(decoder)
     }
 
     /** A summoned instance as a lazy val of the derived instance (resolved once, not on every decode); used as it is in
@@ -334,10 +331,7 @@ trait DecoderMacrosImpl
     def setInstance[B: Type](instance: Expr[YamlDecoder[B]]): MIO[Unit] = {
       implicit val DecoderB: Type[YamlDecoder[B]] = DTypes.YamlDecoder[B]
       Log.info(s"Caching YamlDecoder instance for ${Type[B].prettyPrint}") >>
-        cache.buildCachedWith(
-          "cached-decoder-instance",
-          ValDefBuilder.ofLazy[YamlDecoder[B]](s"decoder_${Type[B].shortName}")
-        )(_ => instance)
+        buildCachedLazyVal[YamlDecoder[B]](cache, "cached-decoder-instance", s"decoder_${Type[B].shortName}")(instance)
     }
 
     def getHelper[B: Type]: MIO[Option[(Expr[Node], Expr[YamlConfig]) => Expr[Either[ConstructError, B]]]] = {

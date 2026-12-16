@@ -217,10 +217,11 @@ trait FastShowPrettyMacrosImpl
     def setInstance[B: Type](instance: Expr[FastShowPretty[B]]): MIO[Unit] = {
       implicit val FastShowPrettyB: Type[FastShowPretty[B]] = Types.FastShowPretty[B]
       Log.info(s"Caching FastShowPretty instance for ${Type[B].prettyPrint}") >>
-        cache.buildCachedWith(
+        buildCachedLazyVal[FastShowPretty[B]](
+          cache,
           "cached-fast-show-pretty-instance",
-          ValDefBuilder.ofLazy[FastShowPretty[B]](s"instance_${Type[B].shortName}")
-        )(_ => instance)
+          s"instance_${Type[B].shortName}"
+        )(instance)
     }
 
     // Let us reuse code derived for some type, by putting all: case class handling or enum handling into a local def.

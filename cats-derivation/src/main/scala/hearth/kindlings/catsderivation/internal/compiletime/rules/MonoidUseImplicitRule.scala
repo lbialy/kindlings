@@ -17,10 +17,11 @@ trait MonoidUseImplicitRuleImpl {
       else
         MonoidTypes.Monoid[A].summonExprIgnoring().toEither match {
           case Right(instanceExpr) =>
-            moidctx.cache.buildCachedWith(
+            buildCachedLazyVal[cats.kernel.Monoid[A]](
+              moidctx.cache,
               "cached-monoid-instance",
-              ValDefBuilder.ofLazy[cats.kernel.Monoid[A]](s"monoid_${Type[A].shortName}")
-            )(_ => instanceExpr) >>
+              s"monoid_${Type[A].shortName}"
+            )(instanceExpr) >>
               MonoidUseCachedRule[A]
           case Left(reason) =>
             if (isStrictDerivationMode)

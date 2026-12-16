@@ -29,6 +29,7 @@ import org.apache.avro.Schema
 
 trait SchemaForMacrosImpl
     extends AvroDerivationTimeout
+    with hearth.kindlings.derivation.compiletime.OverflowingLazyVals
     with AvroDerivationPolicy
     with rules.AvroSchemaForUseCachedDefWhenAvailableRuleImpl
     with rules.AvroSchemaForCheckSelfRecordRuleImpl
@@ -216,10 +217,9 @@ trait SchemaForMacrosImpl
       val isRoot = derivedIgnoringImplicit[B]
       if (!isRoot && namespaceOverride.isEmpty) plainNestedSchemas += plainNestedSchemaMarker[B]
       Log.info(s"Caching schema for ${Type[B].prettyPrint}") >>
-        cache.buildCachedWith(
-          if (isRoot) rootKey[B] else nestedKey[B],
-          ValDefBuilder.ofLazy[Schema](s"schema_${sanitizedTypeName[B]}")
-        )(_ => instance)
+        buildCachedLazyVal[Schema](cache, if (isRoot) rootKey[B] else nestedKey[B], s"schema_${sanitizedTypeName[B]}")(
+          instance
+        )
     }
 
     /** Registers an empty record Schema (no fields yet) in the cache. Recursive field derivation finds this reference
@@ -237,9 +237,8 @@ trait SchemaForMacrosImpl
       implicit val SchemaT: Type[Schema] = SfTypes.Schema
       Log.info(s"Registering self-record schema for ${Type[B].prettyPrint}") >> {
         val name = s"selfRecord_${sanitizedTypeName[B]}"
-        if (inInstanceScope)
-          cache.buildCachedWith(selfRecordKey[B], ValDefBuilder.ofLazy[Schema](name))(_ => emptyRecord)
-        else cache.buildCachedWith(selfRecordKey[B], ValDefBuilder.ofVal[Schema](name))(_ => emptyRecord)
+        if (inInstanceScope) buildCachedLazyVal[Schema](cache, selfRecordKey[B], name)(emptyRecord)
+        else buildCachedLazyVal[Schema](cache, selfRecordKey[B], name, strict = true)(emptyRecord)
       }
     }
 

@@ -16,10 +16,9 @@ trait EqUseImplicitRuleImpl {
       else
         EqTypes.Eq[A].summonExprIgnoring().toEither match {
           case Right(instanceExpr) =>
-            eqctx.cache.buildCachedWith(
-              "cached-eq-instance",
-              ValDefBuilder.ofLazy[cats.kernel.Eq[A]](s"eq_${Type[A].shortName}")
-            )(_ => instanceExpr) >>
+            buildCachedLazyVal[cats.kernel.Eq[A]](eqctx.cache, "cached-eq-instance", s"eq_${Type[A].shortName}")(
+              instanceExpr
+            ) >>
               EqUseCachedRule[A]
           case Left(reason) =>
             if (isStrictDerivationMode)

@@ -17,10 +17,11 @@ trait GroupUseImplicitRuleImpl {
       else
         GroupTypes.Group[A].summonExprIgnoring().toEither match {
           case Right(instanceExpr) =>
-            gctx.cache.buildCachedWith(
+            buildCachedLazyVal[cats.kernel.Group[A]](
+              gctx.cache,
               "cached-group-instance",
-              ValDefBuilder.ofLazy[cats.kernel.Group[A]](s"group_${Type[A].shortName}")
-            )(_ => instanceExpr) >>
+              s"group_${Type[A].shortName}"
+            )(instanceExpr) >>
               GroupUseCachedRule[A]
           case Left(reason) =>
             if (isStrictDerivationMode)

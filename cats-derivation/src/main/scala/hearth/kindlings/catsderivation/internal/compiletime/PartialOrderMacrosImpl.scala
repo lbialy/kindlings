@@ -143,10 +143,11 @@ trait PartialOrderMacrosImpl extends StrictDerivationSupport with InstanceScopeS
         // Any `PartialOrder` (an `Order` is one too), like kittens' `PartialOrder |: Derived`.
         PartialOrderTypes.PartialOrder[A].summonExprIgnoring().toEither match {
           case Right(instanceExpr) =>
-            poctx.cache.buildCachedWith(
+            buildCachedLazyVal[cats.kernel.PartialOrder[A]](
+              poctx.cache,
               "cached-partial-order-instance",
-              ValDefBuilder.ofLazy[cats.kernel.PartialOrder[A]](s"partialOrder_${Type[A].shortName}")
-            )(_ => instanceExpr) >>
+              s"partialOrder_${Type[A].shortName}"
+            )(instanceExpr) >>
               PartialOrderUseCachedRule[A]
           case Left(reason) =>
             if (isStrictDerivationMode)

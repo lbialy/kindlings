@@ -10,6 +10,7 @@ import org.apache.avro.Schema
 
 trait EncoderMacrosImpl
     extends AvroDerivationTimeout
+    with hearth.kindlings.derivation.compiletime.OverflowingLazyVals
     with AvroDerivationPolicy
     with rules.AvroEncoderUseCachedDefWhenAvailableRuleImpl
     with rules.AvroEncoderUseImplicitWhenAvailableRuleImpl
@@ -107,10 +108,7 @@ trait EncoderMacrosImpl
 
           val outerConfigExpr: Expr[AvroConfig] = runSafe {
             for {
-              _ <- cache.buildCachedWith(
-                "outer-config",
-                ValDefBuilder.ofLazy[AvroConfig]("outerCfg")
-              )(_ => configExpr)
+              _ <- buildCachedLazyVal[AvroConfig](cache, "outer-config", "outerCfg")(configExpr)
               cfgOpt <- cache.get0Ary[AvroConfig]("outer-config")
             } yield cfgOpt.get
           }
@@ -312,10 +310,11 @@ trait EncoderMacrosImpl
     def setCachedSchemaForEncode[B: Type](schemaExpr: Expr[org.apache.avro.Schema]): MIO[Unit] = {
       implicit val SchemaT: Type[org.apache.avro.Schema] = EncTypes.Schema
       Log.info(s"Caching encode schema for ${Type[B].prettyPrint}") >>
-        cache.buildCachedWith(
+        buildCachedLazyVal[org.apache.avro.Schema](
+          cache,
           s"cached-encode-schema-for-${Type[B].plainPrint}",
-          ValDefBuilder.ofLazy[org.apache.avro.Schema](s"encodeSchema_${Type[B].shortName}")
-        )(_ => schemaExpr)
+          s"encodeSchema_${Type[B].shortName}"
+        )(schemaExpr)
     }
 
     def getInstance[B: Type]: MIO[Option[Expr[AvroEncoder[B]]]] = {
@@ -325,10 +324,11 @@ trait EncoderMacrosImpl
     def setInstance[B: Type](instance: Expr[AvroEncoder[B]]): MIO[Unit] = {
       implicit val EncoderB: Type[AvroEncoder[B]] = EncTypes.AvroEncoder[B]
       Log.info(s"Caching AvroEncoder instance for ${Type[B].prettyPrint}") >>
-        cache.buildCachedWith(
+        buildCachedLazyVal[AvroEncoder[B]](
+          cache,
           s"cached-encoder-instance-${Type[B].plainPrint}",
-          ValDefBuilder.ofLazy[AvroEncoder[B]](s"encoder_${Type[B].shortName}")
-        )(_ => instance)
+          s"encoder_${Type[B].shortName}"
+        )(instance)
     }
 
     def getHelper[B: Type]: MIO[Option[(Expr[B], Expr[AvroConfig]) => Expr[Any]]] = {

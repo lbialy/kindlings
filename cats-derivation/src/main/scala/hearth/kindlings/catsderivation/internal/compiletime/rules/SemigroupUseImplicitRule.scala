@@ -17,10 +17,11 @@ trait SemigroupUseImplicitRuleImpl {
       else
         SemigroupTypes.Semigroup[A].summonExprIgnoring().toEither match {
           case Right(instanceExpr) =>
-            sgctx.cache.buildCachedWith(
+            buildCachedLazyVal[cats.kernel.Semigroup[A]](
+              sgctx.cache,
               "cached-semigroup-instance",
-              ValDefBuilder.ofLazy[cats.kernel.Semigroup[A]](s"semigroup_${Type[A].shortName}")
-            )(_ => instanceExpr) >>
+              s"semigroup_${Type[A].shortName}"
+            )(instanceExpr) >>
               SemigroupUseCachedRule[A]
           case Left(reason) =>
             if (isStrictDerivationMode)

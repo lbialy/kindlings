@@ -10,6 +10,7 @@ import org.apache.avro.Schema
 
 trait DecoderMacrosImpl
     extends AvroDerivationTimeout
+    with hearth.kindlings.derivation.compiletime.OverflowingLazyVals
     with AvroDerivationPolicy
     with hearth.kindlings.derivation.compiletime.MethodFolds
     with rules.AvroDecoderUseCachedDefWhenAvailableRuleImpl
@@ -103,7 +104,7 @@ trait DecoderMacrosImpl
 
           val outerConfigExpr: Expr[AvroConfig] = runSafe {
             for {
-              _ <- cache.buildCachedWith("outer-config", ValDefBuilder.ofLazy[AvroConfig]("outerCfg"))(_ => configExpr)
+              _ <- buildCachedLazyVal[AvroConfig](cache, "outer-config", "outerCfg")(configExpr)
               cfgOpt <- cache.get0Ary[AvroConfig]("outer-config")
             } yield cfgOpt.get
           }
@@ -276,10 +277,11 @@ trait DecoderMacrosImpl
     def setCachedSchemaForDecode[B: Type](schemaExpr: Expr[org.apache.avro.Schema]): MIO[Unit] = {
       implicit val SchemaT: Type[org.apache.avro.Schema] = DecTypes.Schema
       Log.info(s"Caching decode schema for ${Type[B].prettyPrint}") >>
-        cache.buildCachedWith(
+        buildCachedLazyVal[org.apache.avro.Schema](
+          cache,
           s"cached-decode-schema-for-${Type[B].plainPrint}",
-          ValDefBuilder.ofLazy[org.apache.avro.Schema](s"decodeSchema_${Type[B].shortName}")
-        )(_ => schemaExpr)
+          s"decodeSchema_${Type[B].shortName}"
+        )(schemaExpr)
     }
 
     def getCachedFieldDecoder[B: Type]: MIO[Option[Expr[AvroDecoder[B]]]] = {
@@ -289,10 +291,11 @@ trait DecoderMacrosImpl
     def setCachedFieldDecoder[B: Type](instance: Expr[AvroDecoder[B]]): MIO[Unit] = {
       implicit val DecoderB: Type[AvroDecoder[B]] = DecTypes.AvroDecoder[B]
       Log.info(s"Caching field decoder for ${Type[B].prettyPrint}") >>
-        cache.buildCachedWith(
+        buildCachedLazyVal[AvroDecoder[B]](
+          cache,
           s"cached-field-decoder-for-${Type[B].plainPrint}",
-          ValDefBuilder.ofLazy[AvroDecoder[B]](s"fieldDecoder_${Type[B].shortName}")
-        )(_ => instance)
+          s"fieldDecoder_${Type[B].shortName}"
+        )(instance)
     }
 
     def getInstance[B: Type]: MIO[Option[Expr[AvroDecoder[B]]]] = {
@@ -302,10 +305,11 @@ trait DecoderMacrosImpl
     def setInstance[B: Type](instance: Expr[AvroDecoder[B]]): MIO[Unit] = {
       implicit val DecoderB: Type[AvroDecoder[B]] = DecTypes.AvroDecoder[B]
       Log.info(s"Caching AvroDecoder instance for ${Type[B].prettyPrint}") >>
-        cache.buildCachedWith(
+        buildCachedLazyVal[AvroDecoder[B]](
+          cache,
           s"cached-decoder-instance-${Type[B].plainPrint}",
-          ValDefBuilder.ofLazy[AvroDecoder[B]](s"decoder_${Type[B].shortName}")
-        )(_ => instance)
+          s"decoder_${Type[B].shortName}"
+        )(instance)
     }
 
     def getHelper[B: Type]: MIO[Option[(Expr[Any], Expr[AvroConfig]) => Expr[B]]] = {

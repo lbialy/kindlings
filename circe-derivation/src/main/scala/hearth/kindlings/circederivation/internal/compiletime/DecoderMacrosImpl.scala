@@ -877,10 +877,7 @@ trait DecoderMacrosImpl
           ValDefBuilder.ofDef0[Decoder[B]](s"fieldDecoder_${Type[B].shortName}")
         )(_ => decoder)
       else
-        cache.buildCachedWith(
-          "cached-field-decoder",
-          ValDefBuilder.ofLazy[Decoder[B]](s"fieldDecoder_${Type[B].shortName}")
-        )(_ => decoder)
+        buildCachedLazyVal[Decoder[B]](cache, "cached-field-decoder", s"fieldDecoder_${Type[B].shortName}")(decoder)
     }
 
     // A case class's decoding is cached as two defs with one mode each, `(cursor) => Either[DecodingFailure, B]` and
@@ -935,7 +932,7 @@ trait DecoderMacrosImpl
         cache.get0Ary[T](key).flatMap {
           case Some(cached) => MIO.pure(cached)
           case None         =>
-            cache.buildCachedWith(key, ValDefBuilder.ofLazy[T](name))(_ => value) >>
+            buildCachedLazyVal[T](cache, key, name)(value) >>
               cache.get0Ary[T](key).map(_.get)
         }
 
@@ -1005,10 +1002,7 @@ trait DecoderMacrosImpl
     def setInstance[B: Type](instance: Expr[Decoder[B]]): MIO[Unit] = {
       implicit val DecoderB: Type[Decoder[B]] = DTypes.Decoder[B]
       Log.info(s"Caching Decoder instance for ${Type[B].prettyPrint}") >>
-        cache.buildCachedWith(
-          "cached-decoder-instance",
-          ValDefBuilder.ofLazy[Decoder[B]](s"decoder_${Type[B].shortName}")
-        )(_ => instance)
+        buildCachedLazyVal[Decoder[B]](cache, "cached-decoder-instance", s"decoder_${Type[B].shortName}")(instance)
     }
 
     // The cached decode helper returns `Any` because the actual return type depends on `failFast`:

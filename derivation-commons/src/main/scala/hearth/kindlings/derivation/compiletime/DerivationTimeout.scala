@@ -1,6 +1,6 @@
 package hearth.kindlings.derivation.compiletime
 
-trait DerivationTimeout {
+trait DerivationTimeout extends OverflowingLazyVals {
   this: hearth.MacroCommons =>
 
   protected def derivationSettingsNamespace: String

@@ -384,7 +384,7 @@ trait EncoderMacrosImpl
         cache.get0Ary[T](key).flatMap {
           case Some(cached) => MIO.pure(cached)
           case None         =>
-            cache.buildCachedWith(key, ValDefBuilder.ofLazy[T](name))(_ => value) >>
+            buildCachedLazyVal[T](cache, key, name)(value) >>
               cache.get0Ary[T](key).map(_.get)
         }
 
@@ -434,10 +434,7 @@ trait EncoderMacrosImpl
     def setInstance[B: Type](instance: Expr[Encoder[B]]): MIO[Unit] = {
       implicit val EncoderB: Type[Encoder[B]] = Types.Encoder[B]
       Log.info(s"Caching Encoder instance for ${Type[B].prettyPrint}") >>
-        cache.buildCachedWith(
-          "cached-encoder-instance",
-          ValDefBuilder.ofLazy[Encoder[B]](s"encoder_${Type[B].shortName}")
-        )(_ => instance)
+        buildCachedLazyVal[Encoder[B]](cache, "cached-encoder-instance", s"encoder_${Type[B].shortName}")(instance)
     }
 
     def getHelper[B: Type]: MIO[Option[(Expr[B], Expr[Configuration]) => Expr[Json]]] = {

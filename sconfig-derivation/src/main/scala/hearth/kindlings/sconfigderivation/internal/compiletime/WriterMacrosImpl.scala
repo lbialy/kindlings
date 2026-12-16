@@ -175,10 +175,7 @@ trait WriterMacrosImpl
     def setInstance[B: Type](instance: Expr[ConfigWriter[B]]): MIO[Unit] = {
       implicit val WriterB: Type[ConfigWriter[B]] = WTypes.ConfigWriter[B]
       Log.info(s"Caching ConfigWriter instance for ${Type[B].prettyPrint}") >>
-        cache.buildCachedWith(
-          "cached-writer-instance",
-          ValDefBuilder.ofLazy[ConfigWriter[B]](s"writer_${Type[B].shortName}")
-        )(_ => instance)
+        buildCachedLazyVal[ConfigWriter[B]](cache, "cached-writer-instance", s"writer_${Type[B].shortName}")(instance)
     }
 
     /** A summoned instance as a lazy val of the derived instance: resolved once, not on every write. */

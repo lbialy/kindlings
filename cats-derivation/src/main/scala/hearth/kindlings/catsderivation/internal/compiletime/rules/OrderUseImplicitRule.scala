@@ -16,10 +16,11 @@ trait OrderUseImplicitRuleImpl {
       else
         OrderTypes.Order[A].summonExprIgnoring().toEither match {
           case Right(instanceExpr) =>
-            octx.cache.buildCachedWith(
+            buildCachedLazyVal[cats.kernel.Order[A]](
+              octx.cache,
               "cached-order-instance",
-              ValDefBuilder.ofLazy[cats.kernel.Order[A]](s"order_${Type[A].shortName}")
-            )(_ => instanceExpr) >>
+              s"order_${Type[A].shortName}"
+            )(instanceExpr) >>
               OrderUseCachedRule[A]
           case Left(reason) =>
             if (isStrictDerivationMode)

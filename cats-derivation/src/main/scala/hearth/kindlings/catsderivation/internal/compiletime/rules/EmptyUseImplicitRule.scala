@@ -18,10 +18,9 @@ trait EmptyUseImplicitRuleImpl {
       else
         EmptyTypes.Empty[A].summonExprIgnoring().toEither match {
           case Right(instanceExpr) =>
-            ectx.cache.buildCachedWith(
-              "cached-empty-instance",
-              ValDefBuilder.ofLazy[alleycats.Empty[A]](s"empty_${Type[A].shortName}")
-            )(_ => instanceExpr) >>
+            buildCachedLazyVal[alleycats.Empty[A]](ectx.cache, "cached-empty-instance", s"empty_${Type[A].shortName}")(
+              instanceExpr
+            ) >>
               EmptyUseCachedRule[A]
           case Left(reason) =>
             if (isStrictDerivationMode)
