@@ -39,6 +39,8 @@ trait DecoderHandleAsEnumRuleImpl {
       // This ensures intermediate sealed traits like MotorVehicle in Vehicle > MotorVehicle > Truck
       // are skipped — only concrete leaf types (Truck, Motorcycle, Bicycle) are decoded.
       val childrenList = adtLeaves[A](enumm)
+      // Computed once: rebuilding it for every child made the derivation quadratic in the number of subtypes.
+      val cases = adtCases[A](enumm)
 
       // Check at compile time if all children are singletons (case objects with no fields)
       val isJavaEnum = isJavaEnumType[A]
@@ -75,7 +77,7 @@ trait DecoderHandleAsEnumRuleImpl {
                     if (isEnumerationOrJavaEnum || dctx.evaluatedConfig.exists(_.discriminatorFieldName.isDefined))
                       MIO.pure(None)
                     else
-                      deriveChildDecoder[A, ChildType](childName, sealedClassAsLeaf[A, ChildType](enumm)).map(Some(_))
+                      deriveChildDecoder[A, ChildType](childName, sealedClassAsLeaf[A, ChildType](cases)).map(Some(_))
                   inline <-
                     if (isEnumerationOrJavaEnum || dctx.evaluatedConfig.exists(_.discriminatorFieldName.isEmpty))
                       MIO.pure(None)

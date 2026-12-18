@@ -37,6 +37,8 @@ trait DecoderHandleAsEnumRuleImpl {
 
       // As in jsoniter-scala, nested sealed hierarchies are flattened to their leaves.
       val childrenList = adtLeaves[A](enumm)
+      // Computed once: rebuilding it for every child made the derivation quadratic in the number of subtypes.
+      val cases = adtCases[A](enumm)
       val isValueEnum = Type[A].isEnumeration || isJavaEnumType[A]
       val allCaseObjects = isValueEnum || childrenList.forall { case (_, child) =>
         SingletonValue.unapply(child.Underlying).isDefined
@@ -101,7 +103,7 @@ trait DecoderHandleAsEnumRuleImpl {
                       }
                     MIO.pure((wrapper, inline, asString))
                   case None =>
-                    val wrapperMIO: MIO[Expr[ChildType]] = sealedClassAsLeaf[A, ChildType](enumm) match {
+                    val wrapperMIO: MIO[Expr[ChildType]] = sealedClassAsLeaf[A, ChildType](cases) match {
                       case Some(product) =>
                         DecoderHandleAsCaseClassRule
                           .decodeCaseClassFields[ChildType](product)(using dctx.nest[ChildType](dctx.reader))

@@ -181,8 +181,8 @@ trait CodecMacrosImpl
   /** A non-abstract sealed class which is a leaf because of its own instances: they are coded as a product, since the
     * codec of the class itself is the codec of the whole sealed type.
     */
-  private[compiletime] def sealedClassAsLeaf[A: Type, Leaf: Type](enumm: Enum[A]): Option[ProductType[Leaf]] =
-    if (isRemainderOf[A, Leaf](adtCases(enumm))) ProductType.asLeaf[Leaf] else None
+  private[compiletime] def sealedClassAsLeaf[A, Leaf: Type](cases: Enum.Cases[A]): Option[ProductType[Leaf]] =
+    if (isRemainderOf[A, Leaf](cases)) ProductType.asLeaf[Leaf] else None
 
   /** The key override of a field: `@fieldName`, or (as jsoniter-scala, whose only field-rename annotation it is)
     * `@named`.
